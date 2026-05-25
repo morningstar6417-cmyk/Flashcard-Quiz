@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Quiz App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .card-counter {
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .flashcard-front {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .flashcard-back {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.8;
+            margin-bottom: 15px;
+        }
+
+        .flashcard-content {
+            font-size: 1.3rem;
+            text-align: center;
+            line-height: 1.5;
+            word-wrap: break-word;
+            max-width: 100%;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff3344;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #2ed573;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #26c068;
+            transform: translateY(-2px);
+        }
+
+        .management-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #2ed573;
+        }
+
+        .notification.error {
+            background: #ff4757;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .flashcard-container {
+                height: 250px;
+            }
+
+            .flashcard-content {
+                font-size: 1.1rem;
+            }
+
+            .btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Flashcard Quiz</h1>
+            <p>Click the card or "Show Answer" to flip it</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="card-counter" id="cardCounter">Card 1 of 5</div>
+
+        <div class="flashcard-container" id="flashcardContainer">
+            <div class="flashcard" id="flashcard">
+                <div class="flashcard-face flashcard-front">
+                    <span class="flashcard-label">Question</span>
+                    <div class="flashcard-content" id="questionText">Loading...</div>
+                </div>
+                <div class="flashcard-face flashcard-back">
+                    <span class="flashcard-label">Answer</span>
+                    <div class="flashcard-content" id="answerText">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" id="prevBtn" onclick="app.previousCard()">
+                ◀ Previous
+            </button>
+            <button class="btn btn-primary" id="flipBtn" onclick="app.flipCard()">
+                🔄 Show Answer
+            </button>
+            <button class="btn btn-secondary" id="nextBtn" onclick="app.nextCard()">
+                Next ▶
+            </button>
+        </div>
+
+        <div class="management-controls">
+            <button class="btn btn-success" onclick="app.openAddModal()">
+                ➕ Add Card
+            </button>
+            <button class="btn btn-secondary" onclick="app.openEditModal()">
+                ✏️ Edit
+            </button>
+            <button class="btn btn-danger" onclick="app.deleteCurrentCard()">
+                🗑️ Delete
+            </button>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2 id="modalTitle">Add New Flashcard</h2>
+            <div class="form-group">
+                <label for="questionInput">Question</label>
+                <textarea id="questionInput" placeholder="Enter your question here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="answerInput">Answer</label>
+                <textarea id="answerInput" placeholder="Enter the answer here..."></textarea>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="app.saveCard()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class FlashcardApp {
+            constructor() {
+                this.flashcards = [];
+                this.currentIndex = 0;
+                this.isFlipped = false;
+                this.editingIndex = -1;
+                
+                this.loadFlashcards();
+                this.setupEventListeners();
+                this.render();
+            }
+
+            loadFlashcards() {
+                const stored = localStorage.getItem('flashcards');
+                if (stored) {
+                    this.flashcards = JSON.parse(stored);
+                } else {
+                    // Default flashcards
+                    this.flashcards = [
+                        {
+                            question: "What is the capital of France?",
+                            answer: "Paris is the capital and most populous city of France."
+                        },
+                        {
+                            question: "What does HTML stand for?",
+                            answer: "HyperText Markup Language - the standard markup language for documents designed to be displayed in a web browser."
+                        },
+                        {
+                            question: "What is the largest planet in our solar system?",
+                            answer: "Jupiter - it is a gas giant with a mass more than two and a half times that of all the other planets combined."
+                        },
+                        {
+                            question: "Who wrote 'Romeo and Juliet'?",
+                            answer: "William Shakespeare - an English playwright, poet, and actor, widely regarded as the greatest writer in the English language."
+                        },
+                        {
+                            question: "What is the speed of light?",
+                            answer: "Approximately 299,792,458 meters per second (186,282 miles per second) in a vacuum."
+                        }
+                    ];
+                    this.saveToStorage();
+                }
+            }
+
+            saveToStorage() {
+                localStorage.setItem('flashcards', JSON.stringify(this.flashcards));
+            }
+
+            setupEventListeners() {
+                // Click on card to flip
+                document.getElementById('flashcard').addEventListener('click', (e) => {
+                    // Don't flip if clicking buttons inside (if any)
+                    if (e.target.tagName !== 'BUTTON') {
+                        this.flipCard();
+                    }
+                });
+
+                // Keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (document.getElementById('modalOverlay').classList.contains('active')) {
+                        if (e.key === 'Escape') this.closeModal();
+                        return;
+                    }
+
+                    switch(e.key) {
+                        case 'ArrowLeft':
+                            this.previousCard();
+                            break;
+                        case 'ArrowRight':
+                            this.nextCard();
+                            break;
+                        case ' ':
+                        case 'Enter':
+                            e.preventDefault();
+                            this.flipCard();
+                            break;
+                    }
+                });
+
+                // Close modal on overlay click
+                document.getElementById('modalOverlay').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('modalOverlay')) {
+                        this.closeModal();
+                    }
+                });
+            }
+
+            render() {
+                if (this.flashcards.length === 0) {
+                    this.showEmptyState();
+                    return;
+                }
+
+                const card = this.flashcards[this.currentIndex];
+                document.getElementById('questionText').textContent = card.question;
+                document.getElementById('answerText').textContent = card.answer;
+                
+                // Update counter
+                document.getElementById('cardCounter').textContent = 
+                    `Card ${this.currentIndex + 1} of ${this.flashcards.length}`;
+                
+                // Update progress bar
+                const progress = ((this.currentIndex + 1) / this.flashcards.length) * 100;
+                document.getElementById('progressFill').style.width = `${progress}%`;
+
+                // Reset flip state
+                this.isFlipped = false;
+                document.getElementById('flashcard').classList.remove('flipped');
+                document.getElementById('flipBtn').textContent = '🔄 Show Answer';
+
+                // Update button states
+                document.getElementById('prevBtn').disabled = this.flashcards.length <= 1;
+                document.getElementById('nextBtn').disabled = this.flashcards.length <= 1;
+            }
+
+            showEmptyState() {
+                document.getElementById('questionText').textContent = 'No flashcards yet!';
+                document.getElementById('answerText').textContent = 'Click "Add Card" to create your first flashcard.';
+                document.getElementById('cardCounter').textContent = '0 cards';
+                document.getElementById('progressFill').style.width = '0%';
+                document.getElementById('prevBtn').disabled = true;
+                document.getElementById('nextBtn').disabled = true;
+            }
+
+            flipCard() {
+                if (this.flashcards.length === 0) return;
+                
+                this.isFlipped = !this.isFlipped;
+                const card = document.getElementById('flashcard');
+                const btn = document.getElementById('flipBtn');
+                
+                if (this.isFlipped) {
+                    card.classList.add('flipped');
+                    btn.textContent = '🔄 Show Question';
+                } else {
+                    card.classList.remove('flipped');
+                    btn.textContent = '🔄 Show Answer';
+                }
+            }
+
+            nextCard() {
+                if (this.flashcards.length <= 1) return;
+                this.currentIndex = (this.currentIndex + 1) % this.flashcards.length;
+                this.render();
+            }
+
+            previousCard() {
+                if (this.flashcards.length <= 1) return;
+                this.currentIndex = (this.currentIndex - 1 + this.flashcards.length) % this.flashcards.length;
+                this.render();
+            }
+
+            openAddModal() {
+                this.editingIndex = -1;
+                document.getElementById('modalTitle').textContent = 'Add New Flashcard';
+                document.getElementById('questionInput').value = '';
+                document.getElementById('answerInput').value = '';
+                document.getElementById('modalOverlay').classList.add('active');
+                document.getElementById('questionInput').focus();
+            }
+
+            openEditModal() {
+                if (this.flashcards.length === 0) {
+                    this.showNotification('No cards to edit!', 'error');
+                    return;
+                }
+                
+                this.editingIndex = this.currentIndex;
+                const card = this.flashcards[this.currentIndex];
+                document.getElementById('modalTitle').textContent = 'Edit Flashcard';
+                document.getElementById('questionInput').value = card.question;
+                document.getElementById('answerInput').value = card.answer;
+                document.getElementById('modalOverlay').classList.add('active');
+                document.getElementById('questionInput').focus();
+            }
+
+            closeModal() {
+                document.getElementById('modalOverlay').classList.remove('active');
+                this.editingIndex = -1;
+            }
+
+            saveCard() {
+                const question = document.getElementById('questionInput').value.trim();
+                const answer = document.getElementById('answerInput').value.trim();
+
+                if (!question || !answer) {
+                    this.showNotification('Please fill in both fields!', 'error');
+                    return;
+                }
+
+                if (this.editingIndex === -1) {
+                    // Add new card
+                    this.flashcards.push({ question, answer });
+                    this.currentIndex = this.flashcards.length - 1;
+                    this.showNotification('Flashcard added successfully!', 'success');
+                } else {
+                    // Edit existing card
+                    this.flashcards[this.editingIndex] = { question, answer };
+                    this.showNotification('Flashcard updated successfully!', 'success');
+                }
+
+                this.saveToStorage();
+                this.closeModal();
+                this.render();
+            }
+
+            deleteCurrentCard() {
+                if (this.flashcards.length === 0) {
+                    this.showNotification('No cards to delete!', 'error');
+                    return;
+                }
+
+                if (confirm('Are you sure you want to delete this flashcard?')) {
+                    this.flashcards.splice(this.currentIndex, 1);
+                    
+                    if (this.currentIndex >= this.flashcards.length) {
+                        this.currentIndex = Math.max(0, this.flashcards.length - 1);
+                    }
+
+                    this.saveToStorage();
+                    this.showNotification('Flashcard deleted!', 'success');
+                    this.render();
+                }
+            }
+
+            showNotification(message, type) {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type}`;
+                
+                setTimeout(() => notification.classList.add('show'), 10);
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Initialize the app
+        const app = new FlashcardApp();
+    </script>
+</body>
+</html>
